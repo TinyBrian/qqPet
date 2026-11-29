@@ -431,7 +431,11 @@ function openPanel(p: Panel, page = 1, offset = 0): void {
     const width = tip.offsetWidth
     let left = box.right - panel.left + 6
     if (left + width > panel.width - 4) left = box.left - panel.left - width - 6
-    tip.style.left = `${Math.max(2, left)}px`
+    // Clamp to both edges: flipping to the left can still land outside the panel for options near the middle, and on
+    // Android the overlay window is cut to the content it draws, so a tip sticking out is simply invisible (the third
+    // option of a page had no info at all). Overlapping the option beats not showing it.
+    const maxLeft = Math.max(2, panel.width - width - 4)
+    tip.style.left = `${Math.min(Math.max(2, left), maxLeft)}px`
     tip.style.top = `${Math.max(2, Math.min(box.top - panel.top, panel.height - tip.offsetHeight - 2))}px`
   }
   for (const el of row) {

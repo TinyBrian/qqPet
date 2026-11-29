@@ -214,6 +214,8 @@ window.qqpet.onTrayHoverLeave?.(() => {
 
 export function closeState(): void {
   clearTimeout(closing)
+  clearTimeout(redraw)
+  redraw = undefined
   closing = undefined
   autoClose = hovered = entered = false
   if (!panel) return
@@ -224,6 +226,19 @@ export function closeState(): void {
 }
 
 window.addEventListener('blur', closeState)
+
+// The Android overlay resizes itself to the content it draws, so the viewport openState() measured may still be the
+// previous one. Re-clamp once the real size is known instead of leaving the panel half outside the window.
+function reclamp(): void {
+  if (!panel) return
+  const width = panel.offsetWidth || WIDTH
+  const height = panel.offsetHeight
+  const current = panel.getBoundingClientRect()
+  panel.style.left = `${Math.min(Math.max(current.left, 0), Math.max(innerWidth - width, 0))}px`
+  panel.style.top = `${Math.min(Math.max(current.top, 0), Math.max(innerHeight - height, 0))}px`
+  panel.style.bottom = 'auto'
+}
+window.addEventListener('resize', reclamp)
 
 /** Opens the status panel from tray point (x, y), toward the screen's middle. */
 export function openState(x: number, y: number, closesItself = false, focusTaken = false): void {
@@ -251,12 +266,18 @@ export function openState(x: number, y: number, closesItself = false, focusTaken
   entered = false
 }
 
-let queued = 0
-// Position is not shown, and a walk moves it 12 times a second: redrawing then replaces a button between press and release, eating the click.
+/**
+ * Redraws are coalesced hard: render() rebuilds the whole panel (frame, bars, every <img>), and info changes ~12 times a
+ * second while the pet walks. Rebuilding that fast made the WebView drop image loads mid-way, which is why the Android
+ * overlay sometimes showed a half-drawn status panel. Position changes never redraw: a walk would replace a button
+ * between press and release and eat the click.
+ */
+const REDRAW_MS = 600
+let redraw: ReturnType<typeof setTimeout> | undefined
 onInfoChange((key) => {
-  if (panel && !queued && key !== 'lastX' && key !== 'lastY')
-    queued = requestAnimationFrame(() => {
-      queued = 0
-      render()
-    })
+  if (!panel || redraw || key === 'lastX' || key === 'lastY') return
+  redraw = setTimeout(() => {
+    redraw = undefined
+    if (panel) render()
+  }, REDRAW_MS)
 })
