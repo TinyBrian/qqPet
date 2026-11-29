@@ -224,6 +224,8 @@ export function playSmallGame(g: (typeof SMALL_GAMES)[number]): void {
   setTray('game')
   // 100ceng moves with the arrow keys.
   window.qqpet.setFocusable(true)
+  // The 10x builds hold the kid body and 12x the adult one — the asset names were swapped so that this, the original
+  // numbering, picks the matching penguin. Keep the digits as they are here; see scripts/tests/smoke for the guard.
   const variant = `1${g.kidOnly || st !== 'Adult' ? 0 : 2}${info.sex === 'GG' ? 2 : 3}`
   root = open('main', null, `main_${variant}.swf`, Math.round(r.left + (r.width - MAIN) / 2), Math.round(r.bottom - MAIN), MAIN, MAIN)
   root.box.append(button('quit', () => destroy(root!)))

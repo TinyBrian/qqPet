@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+const source = readFileSync(join(root, 'src/renderer/ui/smallgame.ts'), 'utf8')
+
+/**
+ * The 陪我玩 games are the original Tencent builds, one SWF per stage and sex: `main_1<stage><sex>.swf` with the sex
+ * digit 2 = GG (男) and 3 = MM (女).
+ *
+ * The stage digit follows `petCode` in visit-plan.ts: 0 = Adult, 1 = Egg, 2 = Kid. A kid pet therefore opens
+ * `main_102` and an adult `main_122` — and because the shipped art had those two bodies the other way round, the
+ * asset files were renamed so that `main_102` holds the kid body (blue scarf + star) and `main_122` the adult one
+ * (red scarf). Do not "fix" either side alone: the code keeps the original numbering on purpose.
+ */
+const variant = (stage, sex, kidOnly = false) => `1${kidOnly || stage !== 'Adult' ? 0 : 2}${sex === 'GG' ? 2 : 3}`
+
+const entries = [...source.matchAll(/dir: '([^']+)'([^}]*)/g)].map(([, dir, rest]) => ({ dir, kidOnly: /kidOnly:\s*true/.test(rest) }))
+
+test('the picker keeps the original stage digits; the art was renamed to match', () => {
+  assert.equal(variant('Kid', 'GG'), '102', 'kid GG opens main_102, which now holds the kid body')
+  assert.equal(variant('Kid', 'MM'), '103')
+  assert.equal(variant('Adult', 'GG'), '122', 'adult GG opens main_122, which now holds the adult body')
+  assert.equal(variant('Adult', 'MM'), '123')
+  assert.match(source, /const variant = `1\$\{g\.kidOnly \|\| st !== 'Adult' \? 0 : 2\}\$\{info\.sex === 'GG' \? 2 : 3\}`/)
+})
+
+test('every build the convention can pick exists on disk', () => {
+  assert.ok(entries.length >= 5, `expected the small-game catalog, found ${entries.length}`)
+  const missing = []
+  for (const { dir, kidOnly } of entries) {
+    const stages = kidOnly ? ['Kid'] : ['Kid', 'Adult']
+    for (const stage of stages) {
+      for (const sex of ['GG', 'MM']) {
+        const rel = `resources/pet/smallGame/${dir}/main_${variant(stage, sex, kidOnly)}.swf`
+        if (!existsSync(join(root, rel))) missing.push(rel)
+      }
+    }
+  }
+  assert.deepEqual(missing, [], 'small-game builds referenced by the stage/sex convention')
+})
+
+test('the swapped pairs are the same size class, so a half-done rename stands out', () => {
+  // Equal sizes are not expected (kid and adult art differ), but both files must exist and parse as SWFs in every
+  // folder that ships the pair — a rename that touched only one side would leave one of them missing.
+  for (const dir of ['guess', 'paopao2', 'rope', 'mouse', 'ball']) {
+    for (const [a, b] of [['main_102.swf', 'main_122.swf'], ['main_103.swf', 'main_123.swf']]) {
+      for (const name of [a, b]) {
+        const file = join(root, `resources/pet/smallGame/${dir}/${name}`)
+        assert.ok(existsSync(file), `${dir}/${name} is missing`)
+        assert.equal(readFileSync(file).subarray(0, 3).toString('latin1'), 'CWS', `${dir}/${name} is not a zlib SWF`)
+      }
+    }
+  }
+})
+
+test('guessing and bubbles ship their action/game builds under both digits', () => {
+  for (const prefix of ['main', 'action', 'game']) {
+    for (const code of ['102', '122']) {
+      const file = join(root, `resources/pet/smallGame/guess/${prefix}_${code}.swf`)
+      assert.ok(existsSync(file), `guess/${prefix}_${code}.swf is missing`)
+    }
+  }
+})
