@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { inflateSync } from 'node:zlib'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const source = readFileSync(join(root, 'src/renderer/ui/smallgame.ts'), 'utf8')
@@ -64,4 +65,32 @@ test('guessing and bubbles ship their action/game builds under both digits', () 
       assert.ok(existsSync(file), `guess/${prefix}_${code}.swf is missing`)
     }
   }
+})
+
+/**
+ * The counter and the mood bar are the only windows the games hang under the pet. smallgame.ts pins every name starting
+ * with `status_` to one line (`petBottom + gap * gameScale()`), so the games must not start calling them anything else,
+ * or one of the pair would drift back to where its 140 px stage put it.
+ */
+test('the HUD windows are named status_* and sit on the scaled line', () => {
+  assert.match(source, /const STATUS = \/\^status_\//, 'HUD windows are recognised by the status_ prefix')
+  assert.match(source, /const spacing = Math\.round\(gap\.value \* k\)/, 'the gap is kept in 140 px stage units')
+  assert.match(source, /if \(STATUS\.test\(name\)\) return \{ x: at\.x, y: petBottom \+ spacing/, 'both HUD windows share the line')
+
+  const games = readdirSync(join(root, 'resources/pet/smallGame'), { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+  let withHud = 0
+  for (const dir of games) {
+    const files = readdirSync(join(root, 'resources/pet/smallGame', dir)).filter((f) => /^main_1\d\d\.swf$/.test(f))
+    for (const file of files) {
+      const raw = readFileSync(join(root, 'resources/pet/smallGame', dir, file))
+      const body = raw.subarray(0, 3).toString('latin1') === 'CWS' ? inflateSync(raw.subarray(8)) : raw
+      const hasMood = body.includes(Buffer.from('status_mood'))
+      const hasCount = body.includes(Buffer.from('status_count'))
+      assert.equal(hasMood, hasCount, `${dir}/${file} ships ${hasMood ? 'a mood bar' : 'a counter'} but not its pair`)
+      if (hasMood) withHud++
+    }
+  }
+  assert.ok(withHud >= 4, `expected the games that show a HUD, found ${withHud} builds`)
 })

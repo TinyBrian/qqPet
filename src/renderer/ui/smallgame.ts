@@ -1,7 +1,7 @@
 import { speak } from '../pet/pet'
-import { busy, earnYb, info, playingDesk, refreshTray, save, setDeskGame, setInfo, setTray, stage } from '../pet/store'
+import { busy, earnYb, info, petSize, playingDesk, refreshTray, save, setDeskGame, setInfo, setTray, stage } from '../pet/store'
 import { addCount } from '../pet/tasks'
-import { SwfPlayer } from '../swf/player'
+import { setHostPaused, SwfPlayer } from '../swf/player'
 import './css/smallgame.css'
 import { button, div } from './dom'
 
@@ -22,8 +22,113 @@ export const SMALL_GAMES = [
   { dir: '100ceng', name: '下一百层', kidOnly: true, icon: undefined },
 ]
 
-/** Every main_*.swf stage is 140×140. */
+/** Every main_*.swf stage is 140x140. */
 const MAIN = 140
+/**
+ * The pet on the desktop is drawn at `petSize()` (146..230 px + page zoom), while game windows used to open at a fixed
+ * 140 px, so the pet visibly shrank as soon as a game started. Scale game windows by the same factor.
+ */
+const gameScale = (): number => petSize() / MAIN
+
+/**
+ * Where a 140 px main window would sit. The games position their child windows in page coordinates that assume that
+ * rect, so once the main window is drawn at `petSize()` the same coordinates have to be mapped through it: scale the
+ * offset from this corner, keep the corner. Without it the mood bar drifted away from the enlarged pet.
+ */
+let gameBase = { left: 0, top: 0 }
+/**
+ * Gap between the pet and the row of windows the games hang under it, in 140 px stage units, so the screen distance is
+ * `gap * gameScale()`: the layout keeps its proportions when the pet is resized or the page is zoomed.
+ *
+ * Tunable at runtime: `window.qqpetSmallGame.gap = 10` in devtools re-lays the open game windows and remembers the value
+ * in localStorage (`qqpet-smallgame-gap`), so it can be dialled in without a rebuild.
+ */
+const GAP_KEY = 'qqpet-smallgame-gap'
+const gap = { value: 10 }
+try {
+  const saved = Number(localStorage.getItem(GAP_KEY))
+  if (Number.isFinite(saved) && saved >= 0) gap.value = saved
+} catch { /* no storage */ }
+/** Every small game names its HUD windows this way (see the `status_mood`/`status_count` strings in each main_*.swf). */
+const STATUS = /^status_/
+/**
+ * Final rectangle for a child window the game asked for at (x, y, w, h) in its own 140 px space.
+ *
+ * `name` matters for the HUD: the counter and the mood bar must sit on one line under the pet.
+ */
+function layoutChild(name: string, x: number, y: number, w: number, h: number): { x: number; y: number; width: number; height: number } {
+  const k = gameScale()
+  const at = mapChild(x, y)
+  const width = Math.round(w * k)
+  const height = Math.round(h * k)
+  const petTop = gameBase.top
+  const petBottom = petTop + Math.round(MAIN * k)
+  const spacing = Math.round(gap.value * k)
+  // The games compute HUD coordinates for the original 140 px stage, so once the pet is scaled they drift apart and one
+  // of them ends up near the bottom of the window. Pin them all to the same line, just under the pet, keep their x.
+  if (STATUS.test(name)) return { x: at.x, y: petBottom + spacing, width, height }
+  // Above the pet: sit as close as the gap allows instead of being lifted by the scale factor.
+  let top = at.y + height <= petTop ? Math.min(at.y, petTop - spacing - height) : at.y
+  // Overlapping the pet: push it under the pet so the penguin stays fully visible.
+  if (top < petBottom && top + height > petTop) top = petBottom + spacing
+  return { x: at.x, y: top, width, height }
+}
+
+/** Debug knobs: `window.qqpetSmallGame.gap = 16` re-lays the open game windows and is remembered. */
+const knobs = {
+  get gap(): number {
+    return gap.value
+  },
+  set gap(units: number) {
+    const next = Number(units)
+    if (!Number.isFinite(next) || next < 0) return
+    gap.value = next
+    try {
+      localStorage.setItem(GAP_KEY, String(next))
+    } catch { /* no storage */ }
+    for (const win of wins.values()) {
+      if (!win.src) continue
+      const placed = layoutChild(win.name, win.src.x, win.src.y, win.src.w, win.src.h)
+      Object.assign(win, { x: placed.x, y: placed.y, w: placed.width, h: placed.height })
+      place(win)
+    }
+  },
+  /** Pixels per 140 px of stage, i.e. how much the game windows were scaled up. */
+  get scale(): number {
+    return gameScale()
+  },
+  /**
+   * Freezes every Ruffle instance on the page (the pet is hidden while a game runs), so the layout can be adjusted while
+   * the animation stands still. Same switch the tray's pause uses; timers keep running.
+   */
+  pause(): void {
+    setHostPaused(true)
+  },
+  resume(): void {
+    setHostPaused(false)
+  },
+  toggle(): void {
+    setHostPaused(!window.__qqpetHostPaused)
+  },
+  get paused(): boolean {
+    return Boolean(window.__qqpetHostPaused)
+  },
+  /** Every game window as the SWF asked for it and where it ended up — handy while tuning the gap. */
+  dump(): { name: string; src?: { x: number; y: number; w: number; h: number }; rect: { x: number; y: number; w: number; h: number }; hidden: boolean }[] {
+    return [...wins.values()].map((win) => ({
+      name: win.name,
+      ...(win.src ? { src: win.src } : {}),
+      rect: { x: Math.round(win.x), y: Math.round(win.y), w: Math.round(win.w), h: Math.round(win.h) },
+      hidden: win.box.hidden === true,
+    }))
+  },
+}
+;(window as unknown as Record<string, unknown>).qqpetSmallGame = knobs
+
+const mapChild = (x: number, y: number): { x: number; y: number } => {
+  const k = gameScale()
+  return { x: Math.round(gameBase.left + (x - gameBase.left) * k), y: Math.round(gameBase.top + (y - gameBase.top) * k) }
+}
 /** Per Tickle.sendAction (the games send one every 5 hits); guess's offline defaults. */
 const REWARD = { mood: 55, yb: 1 }
 /**
@@ -42,6 +147,8 @@ interface Win {
   w: number
   h: number
   drag: boolean
+  /** Coordinates the SWF asked for, in its own 140 px space; used to re-lay out after a gap change. */
+  src?: { x: number; y: number; w: number; h: number }
 }
 
 type Fn = (...a: never[]) => unknown
@@ -122,7 +229,7 @@ function api(self: Win): Record<string, Fn> {
       return 1
     },
     ResizeWindow: (w: number, h: number, n?: string) => {
-      Object.assign(of(n), { w, h })
+      Object.assign(of(n), { w: Math.round(w * gameScale()), h: Math.round(h * gameScale()) })
       place(of(n))
       return 1
     },
@@ -135,7 +242,11 @@ function api(self: Win): Record<string, Fn> {
     CreateWindow: (name: string, x: number, y: number, w: number, h: number, hidden: number, swf: string) => {
       const old = wins.get(name)
       if (old) destroy(old)
-      open(name, self, swf, x, y, w, h).box.hidden = hidden === 1
+      const placed = layoutChild(name, x, y, w, h)
+      const win = open(name, self, swf, placed.x, placed.y, placed.width, placed.height)
+      // Remember the coordinates the SWF asked for so a gap change can be re-applied to the open windows.
+      win.src = { x, y, w, h }
+      win.box.hidden = hidden === 1
       return 1
     },
     // 0 self, -1 parent, 1 children.
@@ -229,6 +340,9 @@ export function playSmallGame(g: (typeof SMALL_GAMES)[number]): void {
   // The 10x builds hold the kid body and 12x the adult one — the asset names were swapped so that this, the original
   // numbering, picks the matching penguin. Keep the digits as they are here; see scripts/tests/smoke for the guard.
   const variant = `1${g.kidOnly || st !== 'Adult' ? 0 : 2}${info.sex === 'GG' ? 2 : 3}`
-  root = open('main', null, `main_${variant}.swf`, Math.round(r.left + (r.width - MAIN) / 2), Math.round(r.bottom - MAIN), MAIN, MAIN)
+  // The rect a 140 px window would occupy: the games' child-window coordinates are written for it.
+  gameBase = { left: Math.round(r.left + (r.width - MAIN) / 2), top: Math.round(r.bottom - MAIN) }
+  const size = Math.round(petSize())
+  root = open('main', null, `main_${variant}.swf`, Math.round(r.left + (r.width - size) / 2), Math.round(r.bottom - size), size, size)
   root.box.append(button('quit', () => destroy(root!)))
 }
