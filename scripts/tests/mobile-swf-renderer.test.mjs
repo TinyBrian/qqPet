@@ -8,9 +8,13 @@ const bridge = read('src/android/bridge.ts')
 
 test('a host can name a cheaper renderer for the small stages the page rebuilds while the user waits', () => {
   // Building Ruffle's default renderer takes ~450 ms in the Android WebView, once per movie load.
-  assert.match(bridge, /swfRenderer: 'canvas'/)
+  assert.match(bridge, /swfRenderer: pickSwfRenderer\(\)/)
+  // Android prefers WebGL only when the WebView really has a GPU, and falls back to canvas otherwise.
+  assert.match(bridge, /getContext\('webgl2'\) \?\? canvasRef|getContext\('webgl2'\)/)
+  assert.match(bridge, /return software \? 'canvas' : 'webgl'/)
   assert.match(player, /export function smallStageOptions\(\)/)
-  assert.match(player, /window\.qqpet\.capabilities\?\.swfRenderer/)
+  // The capability is read lazily and defensively: game.html has no window.qqpet at all.
+  assert.match(player, /window\.qqpet\?\.capabilities\?\.swfRenderer/)
   // No capability keeps Ruffle's own choice, so every other host and desktop are unchanged.
   assert.match(player, /return renderer \? \{ preferredRenderer: renderer \} : \{\}/)
   for (const source of ['src/renderer/swf/pet-swf.ts', 'src/renderer/ui/talk.ts', 'src/renderer/ui/float.ts']) {

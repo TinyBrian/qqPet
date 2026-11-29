@@ -47,7 +47,9 @@ function chooseRenderer(): SwfRenderer | null {
     const override = window.localStorage?.getItem('qqpet-swf-renderer')
     if (override === 'canvas' || override === 'webgl' || override === 'wgpu-webgl' || override === 'webgpu') return override
   } catch { /* no storage */ }
-  const fromHost = window.qqpet.capabilities?.swfRenderer
+  // Pages other than the pet window (game.html) have no `window.qqpet` at all: a bare `.capabilities` read would throw
+  // and take the whole page's module with it, which is how the mini-games ended up as empty windows.
+  const fromHost = window.qqpet?.capabilities?.swfRenderer
   if (fromHost) return fromHost
   try {
     // Only WebGL is a usable sync signal: a blocklisted GPU still exposes `navigator.gpu`, but requestAdapter() then
@@ -64,16 +66,16 @@ function chooseRenderer(): SwfRenderer | null {
   return 'canvas'
 }
 
-let swfRenderer: SwfRenderer | null = chooseRenderer()
+let swfRenderer: SwfRenderer | null | undefined
 let swfRendererLocked = false
 
 export function currentSwfRenderer(): SwfRenderer | null {
-  return swfRenderer
+  return resolvedRenderer()
 }
 
 /** Moves this page to the canvas renderer. Returns true when this call changed it. */
 export function downgradeSwfRenderer(reason: string): boolean {
-  const from = swfRenderer
+  const from = resolvedRenderer()
   if (swfRendererLocked || !from || from === 'canvas') return false
   swfRendererLocked = true
   swfRenderer = 'canvas'
@@ -83,8 +85,15 @@ export function downgradeSwfRenderer(reason: string): boolean {
   return true
 }
 
+/** Resolved on first use: pages are free to install `window.qqpet` after this module loads. */
+function resolvedRenderer(): SwfRenderer | null {
+  if (swfRenderer === undefined) swfRenderer = chooseRenderer()
+  return swfRenderer
+}
+
 export function smallStageOptions(): Record<string, unknown> {
-  return swfRenderer ? { preferredRenderer: swfRenderer } : {}
+  const renderer = resolvedRenderer()
+  return renderer ? { preferredRenderer: renderer } : {}
 }
 
 // Debug hook: the tray/devtools can ask which renderer this page is on (see qqpet-swf-renderer event for changes).
@@ -177,17 +186,6 @@ const players = new Set<SwfPlayer>()
  * with "Unable to lock Ruffle core" and reports the movie as "Invalid SWF". The pet keeps a visible player and a hidden
  * preloading one, so those loads must not overlap — queue them, first come first served.
  */
-let loadQueue: Promise<unknown> = Promise.resolve()
-function serializeLoad<T>(task: () => Promise<T>): Promise<T> {
-  const run = loadQueue.then(task, task)
-  // The queue must move on even if Ruffle's own promise never settles (a wedged instance), so cap each turn.
-  const capped = Promise.race([
-    run,
-    new Promise<never>((_, reject) => setTimeout(() => reject(new Error('SWF load queue timed out')), 35_000)),
-  ])
-  loadQueue = capped.then(() => undefined, () => undefined)
-  return run
-}
 const LOAD_MS = 30_000
 const CALLBACK_MS = 10_000
 const RECOVERY_WINDOW_MS = 30_000
@@ -555,11 +553,11 @@ export class SwfPlayer {
     this.loading = true
     const previousCanvas = this.el.shadowRoot?.querySelector<HTMLCanvasElement>('#container > canvas')
     try {
-      const operation = serializeLoad(() => this.el.ruffle().load({
+      const operation = this.el.ruffle().load({
         ...CONFIG,
         ...(this.recoverContext && window.__qqpetNativePetInput === true ? { preferredRenderer: 'webgl' } : {}),
         ...options, base: new URL(base, BASE).href, url: new URL(url, BASE).href,
-      })).finally(() => {
+      }).finally(() => {
         releaseRetiredCanvas(previousCanvas)
         if (this.destroyed || revision !== this.revision) disposeDetached(this.el)
       })
