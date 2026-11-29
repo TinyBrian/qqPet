@@ -15,6 +15,8 @@
 - `renderer-pages.test.mjs` —— 共享播放器模块（`src/renderer/swf/`）里不许出现未加可选链的 `window.qqpet.x`；`game.html` 这类没有 bridge 的页面会被这一条挡住；还记录哪些页面引用了播放器模块。
 - `games-catalog.test.mjs` —— `src/renderer/pet/data/games.json` 里每个小游戏都能在 `resources/pet/game/<分类>/<名字>.swf` 找到，且是真 SWF（不是占位符）。
 - `pose-assets.test.mjs` —— `src/renderer/pet/router.ts` 里每个动作名都能在 `resources/pet/Action` 找到对应 SWF（支持 `play/P` + 数字编号变体）；四个「性别 × 阶段」目录都还在。
+- `smallgame-variants.test.mjs` —— 小游戏 `main_1<阶段><性别>.swf` 的编号约定（幼年 102 / 成年 122）、每个游戏实际发行的变体都在盘、猜动作的 main/action/game 齐套；顺带钉住 `status_*` 状态窗口与「间距 × 缩放比」的写法。
+- `version.test.mjs` —— 四处版本号必须一致：`package.json`、`package-lock.json`（顶层 + 根包）、`harmony/AppScope/app.json5`（versionName，且 versionCode = major×10000+minor×100+patch）、`develop_record.md` 最新 `[vX.Y.Z]` 段；只升一处会让自动更新反复提示。
 
 ## 全量集（full）
 
