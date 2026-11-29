@@ -87,10 +87,18 @@ test('only the row window clips and fades, so the status bar and the tips stay w
 test('the item tip lives at panel level so the clipping cannot cut it', () => {
   assert.match(control, /const tip = div\('goodTip'\)/)
   assert.match(control, /tip\.replaceChildren\(div\('goodName', good\.name\)/)
-  // Placed beside the option, flipped to the other side when it would leave the panel.
-  assert.match(control, /if \(left \+ width > panel\.width - 4\) left = box\.left - panel\.left - width - 6/)
-  assert.match(control, /tip\.style\.top = `\$\{Math\.max\(2, Math\.min\(box\.top - panel\.top, panel\.height - tip\.offsetHeight - 2\)\)\}px`/)
-  assert.match(css, /\.ui-control \.goodTip \{\s*position: absolute;/)
+  // Placed beside the option, flipped to the other side when it would leave the panel. The rects are scaled by the
+  // toolbar transform on a phone while the tip's own width is not, so both sides are converted before comparing — and
+  // the scale is measured on the panel, because `.control` is a zero-sized anchor and would always report 1.
+  assert.match(control, /const elementScale = \(el: HTMLElement\): number => \{/)
+  assert.match(control, /const scale = elementScale\(next\)/)
+  assert.match(control, /if \(left \+ width > panelWidth - 4\) left = \(box\.left - panel\.left\) \/ scale - width - 6/)
+  assert.match(control, /const maxLeft = Math\.max\(2, panelWidth - width - 4\)/)
+  assert.match(control, /const maxTop = Math\.max\(2, panelHeight - height - 2\)/)
+  // A tip that does not fit would otherwise shrink to min-content and feed its own measured width back into `left`.
+  assert.match(css, /\.ui-control \.goodTip \{[^}]*width: max-content;/)
+  assert.match(css, /\.ui-control \.goodTip \{[^}]*max-width: calc\(100% - 12px\)/)
+  assert.match(css, /\.ui-control \.goodTip \{[^}]*position: absolute;/)
   assert.doesNotMatch(css, /\.ui-control \.goodInfo \{/)
 })
 

@@ -478,6 +478,18 @@
   border-radius: 6px;
   padding: 6px 8px 5px;
   pointer-events: none;
+  /* The overlay window is cut to the panel: a tip wider than it would be sliced, so let the text wrap instead.
+     `max-content` keeps the width off the space left beside it: an absolutely positioned box that does not fit would
+     otherwise shrink to min-content, and the width JS measures then feeds back into the position (tall 1-character
+     columns pinned outside the panel — the third option's tip "sometimes" vanishing on Android). */
+  width: max-content;
+  box-sizing: border-box;
+  max-width: calc(100% - 12px);
+}
+.ui-control .goodTip .goodName,
+.ui-control .goodTip .goodDatas {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .ui-control .nearRight .childrenMenu {
   left: auto;

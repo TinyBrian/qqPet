@@ -221,6 +221,16 @@ function place(): void {
   })
 }
 
+/**
+ * The scale `place()` puts on the toolbar, measured on a child with a real layout: `.control` itself is a zero-sized
+ * anchor whose children overflow it, so its own rect/offsetWidth ratio stays 1 and the goods tip (which positions
+ * itself from rects but writes layout-pixel styles) would compare scaled rects with unscaled widths.
+ */
+const elementScale = (el: HTMLElement): number => {
+  const width = el.getBoundingClientRect().width
+  return width > 0 && el.offsetWidth > 0 ? width / el.offsetWidth : 1
+}
+
 /** A tap leaves its menu hovered, children shown: on touch the bar goes once a child is picked, unless it opened a goods panel. */
 function pick(run: () => void): void {
   run()
@@ -426,17 +436,27 @@ function openPanel(p: Panel, page = 1, offset = 0): void {
     const lines = p.lines(good).map((line) => (typeof line === 'string' ? { text: line, bad: false } : { text: line.text, bad: line.bad === true }))
     tip.replaceChildren(div('goodName', good.name), ...lines.map((line) => div(`goodDatas${line.bad ? ' bad' : ''}`, line.text)))
     tip.style.display = 'block'
+    // Rects are scaled screen pixels, styles and offset* are layout pixels. On a phone the toolbar is scaled by
+    // place() (~1.35 for a grown pet), so mixing the two put the tip past the panel and the Android overlay window,
+    // which is cut to the content it draws, simply hid it.
+    const scale = elementScale(next)
     const panel = next.getBoundingClientRect()
     const box = el.getBoundingClientRect()
+    const panelWidth = panel.width / scale
+    const panelHeight = panel.height / scale
+    // The tip's width comes from CSS (`width: max-content`), never from the space left beside it: an absolutely
+    // positioned box that does not fit shrinks to min-content, and the measured width then feeds back into `left`.
     const width = tip.offsetWidth
-    let left = box.right - panel.left + 6
-    if (left + width > panel.width - 4) left = box.left - panel.left - width - 6
+    const height = tip.offsetHeight
+    let left = (box.right - panel.left) / scale + 6
+    if (left + width > panelWidth - 4) left = (box.left - panel.left) / scale - width - 6
     // Clamp to both edges: flipping to the left can still land outside the panel for options near the middle, and on
     // Android the overlay window is cut to the content it draws, so a tip sticking out is simply invisible (the third
     // option of a page had no info at all). Overlapping the option beats not showing it.
-    const maxLeft = Math.max(2, panel.width - width - 4)
+    const maxLeft = Math.max(2, panelWidth - width - 4)
+    const maxTop = Math.max(2, panelHeight - height - 2)
     tip.style.left = `${Math.min(Math.max(2, left), maxLeft)}px`
-    tip.style.top = `${Math.max(2, Math.min(box.top - panel.top, panel.height - tip.offsetHeight - 2))}px`
+    tip.style.top = `${Math.min(Math.max(2, (box.top - panel.top) / scale), maxTop)}px`
   }
   for (const el of row) {
     el.addEventListener('mouseenter', () => {
