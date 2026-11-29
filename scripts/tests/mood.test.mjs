@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { careHalt, growMinutes, moodDecayPerMinute, pokeMoodGain } from '../../src/renderer/pet/mood.ts'
+import { careHalt, growMinutes, moodDecayPerMinute, pokeMoodGain, TRIP_MOOD_GAIN, TRIP_MOOD_MINUTES, TRIP_MOOD_PER_MINUTE } from '../../src/renderer/pet/mood.ts'
 
 test('face poke mood follows classic bands (#131)', () => {
   assert.equal(pokeMoodGain(1000), 5)
@@ -19,6 +19,22 @@ test('face poke mood follows classic bands (#131)', () => {
 test('mood decays 1/min idle and 2/min while busy (#131)', () => {
   assert.equal(moodDecayPerMinute(false), 1)
   assert.equal(moodDecayPerMinute(true), 2)
+})
+
+test('a trip adds 50 mood every ten minutes instead of draining it', () => {
+  assert.equal(TRIP_MOOD_MINUTES, 10)
+  assert.equal(TRIP_MOOD_GAIN, 50)
+  // Ten minutes of travel at the per-minute rate: exactly +50.
+  assert.equal(TRIP_MOOD_PER_MINUTE * TRIP_MOOD_MINUTES, 50)
+  // The trip rate is the same number with the other sign, so it can feed the growth budget: a rising stat
+  // never runs out and must not stop growth.
+  assert.equal(growMinutes(10, { mood: 0, hunger: 900, clean: 900 }, { mood: -TRIP_MOOD_PER_MINUTE, hunger: 2, clean: 2 }), 10)
+  const pet = readFileSync(new URL('../../src/renderer/pet/pet.ts', import.meta.url), 'utf8')
+  assert.match(pet, /const trip = activity\('trip'\) !== null/)
+  assert.match(pet, /const moodRate = trip \? -TRIP_MOOD_PER_MINUTE : moodDecayPerMinute\(Boolean\(extra\)\)/)
+  // A trip is never cut short for a low mood, and the gain stops at the mood cap.
+  assert.match(pet, /if \(moodRate > 0 && info\.mood \/ moodRate < dt\)/)
+  assert.match(pet, /setInfo\('mood', Math\.min\(Math\.max\(info\.mood - moodRate \* dt, 0\), save\.petComputedlInfo\.moodMax\)\)/)
 })
 
 test('a hungry or dirty pet stops growing', () => {

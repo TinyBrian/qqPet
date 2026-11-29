@@ -18,7 +18,7 @@ import { doctor, useItem, useItemQuietly } from './items'
 import { deliverMails } from './mail'
 import { Machine, type Pose } from './machine'
 import { petInsets } from './edges'
-import { careHalt, growMinutes, moodDecayPerMinute } from './mood'
+import { careHalt, growMinutes, moodDecayPerMinute, TRIP_MOOD_PER_MINUTE } from './mood'
 import { rand } from './rand'
 import { lookUrl, restPlan, SINGLE_FRAME_HOLD, walkUrl } from './router'
 import {
@@ -393,13 +393,14 @@ function tick(): void {
     const dt = minutes / steps
     let grown = 0
     for (let i = 0; i < steps; i++) {
-      // Work, study and travel wear the pet out faster.
+      // Work and study wear the pet out faster; a trip is a holiday and pays mood instead.
+      const trip = activity('trip') !== null
       const extra = busy() ? 1 : 0
-      const moodRate = moodDecayPerMinute(Boolean(extra))
+      const moodRate = trip ? -TRIP_MOOD_PER_MINUTE : moodDecayPerMinute(Boolean(extra))
       const hungerRate = rand(2, 3) + extra
       const cleanRate = rand(2, 3) + extra
-      // An activity stops once the mood runs out.
-      if (info.mood / moodRate < dt) {
+      // An activity stops once the mood runs out (a trip never does: its mood only goes up).
+      if (moodRate > 0 && info.mood / moodRate < dt) {
         const stopped = stopTask()
         if (stopped) speak({ c: 'state', s: MOOD_OUT[stopped], now: true }, 'speak')
       }
@@ -407,7 +408,7 @@ function tick(): void {
       const g = growMinutes(dt, info, { mood: moodRate, hunger: hungerRate, clean: cleanRate })
       // 作弊「冻结状态」: hunger, cleanliness and mood stay put.
       if (!frozen()) {
-        setInfo('mood', Math.max(info.mood - moodRate * dt, 0))
+        setInfo('mood', Math.min(Math.max(info.mood - moodRate * dt, 0), save.petComputedlInfo.moodMax))
         setInfo('hunger', Math.max(info.hunger - hungerRate * dt, 0))
         setInfo('clean', Math.max(info.clean - cleanRate * dt, 0))
       }

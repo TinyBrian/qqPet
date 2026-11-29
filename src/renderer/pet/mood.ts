@@ -18,6 +18,12 @@ export function moodDecayPerMinute(busy: boolean): number {
   return 1 + (busy ? 1 : 0)
 }
 
+/** A trip is a holiday, not work: the pet comes home happier than it left. */
+export const TRIP_MOOD_GAIN = 50
+export const TRIP_MOOD_MINUTES = 10
+/** Positive rates drain mood, a negative one adds it, so the growth budget can use the same number. */
+export const TRIP_MOOD_PER_MINUTE = TRIP_MOOD_GAIN / TRIP_MOOD_MINUTES
+
 /**
  * Minutes of growth the pet gets this tick. Mood, hunger and cleanliness at zero all stop it, so a starving or dirty
  * pet stops growing instead of levelling up on an empty stomach; `rates` are the per-minute drains of the same tick.
@@ -27,7 +33,9 @@ export function growMinutes(
   stats: { mood: number; hunger: number; clean: number },
   rates: { mood: number; hunger: number; clean: number },
 ): number {
-  const left = Math.min(stats.mood / rates.mood, stats.hunger / rates.hunger, stats.clean / rates.clean)
+  // A rising stat never runs out: a negative mood rate (a trip) must not zero the budget.
+  const moodLeft = rates.mood > 0 ? stats.mood / rates.mood : Number.POSITIVE_INFINITY
+  const left = Math.min(moodLeft, stats.hunger / rates.hunger, stats.clean / rates.clean)
   return Math.max(0, Math.min(dt, left))
 }
 
