@@ -112,7 +112,8 @@ function hasPixels(canvas: HTMLCanvasElement | null): boolean {
     if (!probe) {
       probe = canvas.ownerDocument.createElement('canvas')
       probe.width = probe.height = PROBE_SIDE
-      pen = probe.getContext('2d')
+      // The probe only exists to be read back once per frame; without the hint Chrome logs a willReadFrequently warning.
+      pen = probe.getContext('2d', { willReadFrequently: true })
     }
     if (!pen) return true
     pen.clearRect(0, 0, PROBE_SIDE, PROBE_SIDE)
