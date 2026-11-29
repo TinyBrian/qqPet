@@ -204,7 +204,9 @@ function open(name: string, parent: Win | null, swf: string, x: number, y: numbe
       win.player.el.ruffle().addFSCommandHandler((cmd) => {
         if (cmd === 'quit' && root) destroy(root)
       })
-      void win.player.load(`pet/smallGame/${dir}/${swf}`, `pet/smallGame/${dir}/`)
+      // Small games are one-shot windows: a GPU renderer buys nothing here and mis-draws some of the original SWFs on the
+  // Android WebView (猜动作 showed the wrong body), so keep them on the canvas renderer everywhere.
+  void win.player.load(`pet/smallGame/${dir}/${swf}`, `pet/smallGame/${dir}/`, { preferredRenderer: 'canvas' })
     },
     { once: true },
   )
