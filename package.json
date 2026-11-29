@@ -18,6 +18,8 @@
     "build:ios-web": "vite build -c vite.ios.config.ts",
     "ios": "npm run typecheck && npm run build:ios-web && bash ios/build.sh",
     "test:compat": "node --experimental-strip-types --test scripts/tests/*.test.mjs",
+    "test:smoke": "node --experimental-strip-types --test scripts/tests/smoke/*.test.mjs",
+    "test:full": "node --experimental-strip-types --test scripts/tests/*.test.mjs scripts/tests/smoke/*.test.mjs scripts/tests/full/*.test.mjs",
     "dist": "npm run typecheck && electron-vite build && electron-builder --publish never",
     "build:android-web": "vite build -c vite.android.config.ts",
     "android": "npm run typecheck && npm run build:android-web && cd android && ./gradlew assembleDebug",
