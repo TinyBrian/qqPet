@@ -37,5 +37,5 @@
 - [ ] 内容包：lite 包 + 完整包互相覆盖后 `resources/pet` 查找结果正确（`content-pack.test.mjs` 已有部分，补集成场景）
 - [ ] 桌面端窗口：透明区域点击穿透的矩形计算（`android-overlay.test.mjs` 有安卓版，桌面还没） 
 - [ ] 素材完整性：`pet/game/**`、`pet/smallGame/**` 里每个 SWF 能被 Ruffle 解析（可在 CI 里用 Ruffle headless）
-- [ ] 版本号一致性：`package.json` / `package-lock.json` / `harmony/AppScope/app.json5` / `develop_record.md` 的最高版本号必须相同
+- [x] 版本号一致性：`package.json` / `package-lock.json` / `harmony/AppScope/app.json5` / `develop_record.md` 的最高版本号必须相同（`smoke/version.test.mjs`）
 - [ ] `swf/player.ts` 的渲染器选择：无 WebGL 环境必须退到 canvas（可用假的 `window` 桩测 `chooseRenderer`）
