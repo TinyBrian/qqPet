@@ -1,3 +1,307 @@
-.ui-fishing .fishing {width:411px;height:320px}
+.ui-fishing .fishing {position:relative;width:411px;height:320px}
 .ui-fishing .controlTF {position:absolute;left:0;top:125px;height:50px;width:50px;opacity:0;pointer-events:none}
 .ui-fishing .controlTFActive {pointer-events:all!important}
+
+/* 原生 HTML 横向滑动鱼苗投放弹窗：还原原版蓝白玻璃卡片风格，保留左右箭头 */
+.ui-fishing .fishShopBackdrop {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.ui-fishing .fishShop {
+  position: absolute;
+  left: 56px;
+  top: 104px;
+  width: 328px;
+  height: 162px;
+  box-sizing: border-box;
+  padding: 7px 6px 6px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(58, 128, 178, 0.85);
+  background: linear-gradient(180deg, rgba(226, 245, 255, 0.92) 0%, rgba(255, 255, 255, 0.94) 48%, rgba(222, 243, 255, 0.93) 100%);
+  box-shadow: 0 4px 16px rgba(14, 58, 96, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: auto;
+  user-select: none;
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+}
+
+.ui-fishing .fishShopClose {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(46, 122, 180, 0.85);
+  background: linear-gradient(180deg, #ffffff 0%, #def2ff 100%);
+  color: #206396;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
+  box-shadow: 0 2px 5px rgba(14, 58, 96, 0.28);
+  cursor: pointer;
+  z-index: 4;
+}
+
+.ui-fishing .fishShopClose:hover {
+  background: #e5f4ff;
+  color: #165a8d;
+}
+
+.ui-fishing .fishShopStage {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 106px;
+}
+
+.ui-fishing .fishShopArrow {
+  flex: 0 0 18px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.12s, opacity 0.15s;
+}
+
+.ui-fishing .fishShopArrow:hover:not(.disabled) {
+  transform: scale(1.12);
+}
+
+.ui-fishing .fishShopArrow:active:not(.disabled) {
+  transform: scale(0.95);
+}
+
+.ui-fishing .fishShopArrow.disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+
+.ui-fishing .fishShopArrow svg {
+  width: 14px;
+  height: 22px;
+  filter: drop-shadow(0 1px 1px rgba(24, 92, 146, 0.35));
+}
+
+.ui-fishing .fishShopViewport {
+  position: relative;
+  flex: 1;
+  height: 104px;
+  overflow: hidden;
+  touch-action: pan-y;
+  cursor: grab;
+  padding: 2px 0;
+  box-sizing: border-box;
+}
+
+.ui-fishing .fishShopViewport.dragging {
+  cursor: grabbing;
+}
+
+/* 边缘柔光渐隐：只在有更多内容的方向显示 */
+.ui-fishing .fishShopViewport.moreLeft::before,
+.ui-fishing .fishShopViewport.moreRight::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ui-fishing .fishShopViewport.moreLeft::before {
+  left: 0;
+  background: linear-gradient(90deg, rgba(238, 249, 255, 0.92), rgba(238, 249, 255, 0));
+}
+
+.ui-fishing .fishShopViewport.moreRight::after {
+  right: 0;
+  background: linear-gradient(270deg, rgba(238, 249, 255, 0.92), rgba(238, 249, 255, 0));
+}
+
+.ui-fishing .fishShopTrack {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  height: 100px;
+  will-change: transform;
+}
+
+.ui-fishing .fryCard {
+  position: relative;
+  flex: 0 0 86px;
+  width: 86px;
+  height: 100px;
+  box-sizing: border-box;
+  padding: 13px 4px 5px;
+  border-radius: 7px;
+  border: 1.5px solid #c5d9e8;
+  background: linear-gradient(180deg, #ffffff 0%, #f5fbff 100%);
+  box-shadow: 0 1px 4px rgba(20, 74, 118, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: border-color 0.14s, box-shadow 0.14s, transform 0.12s;
+}
+
+.ui-fishing .fryCard:hover {
+  border-color: #6ab5eb;
+}
+
+.ui-fishing .fryCard.selected {
+  border-color: #1d90e8;
+  background: linear-gradient(180deg, #eef8ff 0%, #d8efff 100%);
+  box-shadow: 0 0 0 1.5px rgba(29, 144, 232, 0.3), 0 3px 8px rgba(20, 100, 175, 0.22);
+}
+
+.ui-fishing .fryCard.locked {
+  opacity: 0.62;
+  filter: grayscale(0.45);
+}
+
+.ui-fishing .fryCard.locked.selected {
+  opacity: 0.82;
+  border-color: #e06a6a;
+  background: linear-gradient(180deg, #fff6f6 0%, #ffecec 100%);
+  box-shadow: 0 0 0 1.5px rgba(224, 106, 106, 0.25);
+}
+
+.ui-fishing .fryVip {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  width: 14px;
+  height: 12px;
+}
+
+.ui-fishing .fryLv {
+  position: absolute;
+  top: 1px;
+  right: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  font-style: italic;
+  color: #1678d4;
+  text-shadow: 0 0 2px #fff;
+  line-height: 12px;
+}
+
+.ui-fishing .fryName {
+  font-size: 12px;
+  font-weight: 700;
+  color: #24374a;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 78px;
+}
+
+.ui-fishing .fryImg {
+  width: 68px;
+  height: 34px;
+  object-fit: contain;
+  pointer-events: none;
+  user-drag: none;
+  -webkit-user-drag: none;
+}
+
+.ui-fishing .fryPrice {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #6c737a 0%, #4d5359 100%);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.ui-fishing .fryCard.selected .fryPrice {
+  background: linear-gradient(180deg, #2d9bf0 0%, #1772c4 100%);
+}
+
+/* 底部信息与确认投放栏 */
+.ui-fishing .fishShopFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px 0;
+  border-top: 1px solid rgba(132, 185, 224, 0.45);
+}
+
+.ui-fishing .fishShopMeta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.3;
+}
+
+.ui-fishing .fishShopInfo {
+  font-size: 11px;
+  color: #2c4a66;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ui-fishing .fishShopInfo.bad {
+  color: #d43838;
+  font-weight: 700;
+}
+
+.ui-fishing .fishShopRoom {
+  font-size: 10px;
+  color: #5b7892;
+}
+
+.ui-fishing .fishShopPay {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  height: 24px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1.5px solid #2088d8;
+  background: linear-gradient(180deg, #6bd2ff 0%, #2aa8f2 100%);
+  color: #0b395c;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgba(20, 118, 196, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: filter 0.12s, transform 0.1s;
+}
+
+.ui-fishing .fishShopPay:hover:not(.disabled) {
+  filter: brightness(1.06);
+}
+
+.ui-fishing .fishShopPay:active:not(.disabled) {
+  transform: scale(0.96);
+}
+
+.ui-fishing .fishShopPay.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.5);
+}

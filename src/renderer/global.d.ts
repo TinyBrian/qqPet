@@ -26,6 +26,8 @@ declare global {
     /** Official pond pay gate; returning true skips the Flash confirm. */
     before_pay?(...args: unknown[]): boolean
     SNS_GetSelfPetInfo(): Record<string, unknown>
+    /** Called by patched fishing/main.swf FishShop.show(); returning true hands off to the HTML swipe shop. */
+    openFishShop?(): boolean
     close_game(n: number): void
     /** Called by mstx/main_qq_mstx.swf's close button. */
     closeFrame(): void
