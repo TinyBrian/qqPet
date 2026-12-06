@@ -24,6 +24,7 @@ import { info, onInfoChange, petSize, save } from '../pet/store'
 import { viewportSize } from './viewport'
 import './css/control.css'
 import { button, div, img, touch } from './dom'
+import { openBattleChess } from './battlechess'
 import { openCommunity } from './community'
 import { openEmail } from './email'
 import { openFarm } from './farm'
@@ -41,7 +42,7 @@ import { openTravel } from './travel'
 import { rubberBand, snapStep } from './swipe'
 
 const ICONS = 'pet/control/icons/'
-const BAR_HEIGHT = 180
+const BAR_HEIGHT = 210
 /** The goods panel, the bar's widest part. */
 const BAR_WIDTH = 314
 const EDGE = 10
@@ -151,6 +152,7 @@ const MENU: { name: string; icon: string; children?: Entry[]; run?: () => void }
       { name: '农场', icon: 'nongchang01.png', run: openFarm },
       { name: '游戏', icon: 'game.svg', run: openGames },
       { name: '密室', icon: 'mstx.png', run: openMstx },
+      { name: '皇家战棋', icon: 'battlechess.png', run: openBattleChess },
       { name: '社区', icon: 'shequ.png', run: openCommunity },
     ],
   },
