@@ -2,17 +2,35 @@
 
 QQ 宠物跨平台复刻（Windows / macOS / Linux / Android / HarmonyOS / iOS），基于 Arctic Penguin T800 逆向重建。Flash 内容由 [Ruffle](https://ruffle.rs) 播放。
 
-> **版权声明**：QQ 宠物的美术资源与 SWF 版权归腾讯所有；旅行照片素材版权归《旅行青蛙·中国之旅》所有。本项目仅供学习交流，请勿用于商业用途。这个项目本来是Ankio大佬的，但是大佬貌似维护不了了，我这边单独维护一个分支。腾讯大佬别搞。
+> **版权声明**：QQ 宠物的美术资源与 SWF 版权归腾讯所有；旅行照片素材版权归《旅行青蛙·中国之旅》所有。本项目仅供学习交流，请勿用于商业用途。这个项目本来是Ankio大佬的，但是大佬貌似维护不了了，我这边单独维护一个分支。腾讯大佬别搞。皇家战棋感谢MemoryD/BattleChess。
 
-#**推荐**
+> **推荐**
   我自己测出来桌面版有时候莫名其妙指针漂移，可能是和宠物的界面缩放有关系，发现有问题的铁子尽可能自己进"设置->全局设置->显示"里把界面缩放改一下就好了。
   默认宠物可能显示比较小，推荐桌面版点击宠物互动菜单进"设置->全局设置->显示"里把界面缩放放大到50%，同时开启高清画质。
+
+## 版本更新
+
+<div><text><tr>✨:游戏补充更新：皇家战棋；</tr></text></div>
+<div><text>💄：池塘素材高清重制；</text></div>
+<div><text>💄：池塘投放鱼苗改为横向滑动列表；</text></div>
+<table>
+    <tr>
+      <td width="50%"><img src="docs/screenshots/battlechess.png" alt="皇家战棋"><br>皇家战棋</td>
+      <td width="50%"><img src="docs/screenshots/pool.png" alt="池塘"><br>池塘</td>
+    </tr>
+</table>
+
+## 
 
 ## 截图
 
 <table>
   <tr>
+    <td width="50%"><img src="docs/screenshots/interaction.png" alt="交互菜单"><br>交互菜单</td>
     <td width="50%"><img src="docs/screenshots/pet.png" alt="桌面宠物与右键菜单"><br>桌面宠物与右键菜单</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/setup.png" alt="系统设置"><br>系统设置</td>
     <td width="50%"><img src="docs/screenshots/shop.png" alt="商城与背包"><br>商城与背包</td>
   </tr>
   <tr>
@@ -23,10 +41,7 @@ QQ 宠物跨平台复刻（Windows / macOS / Linux / Android / HarmonyOS / iOS�
     <td><img src="docs/screenshots/task.png" alt="今日任务"><br>今日任务</td>
     <td><img src="docs/screenshots/travel.png" alt="全国旅游"><br>全国旅游</td>
   </tr>
-  <tr>
-    <td><img src="docs/screenshots/setup.png" alt="系统设置"><br>系统设置</td>
-    <td></td>
-  </tr>
+
 </table>
 
 ## 功能
